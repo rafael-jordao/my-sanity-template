@@ -7,8 +7,8 @@ type SanityFetchOptions = {
   query: string;
   params?: QueryParams;
 
-  revalidate?: number | false;
-
+  // Next.js data cache options (encapsulated)
+  revalidate?: number | false; // default será 60
   tags?: string[];
 };
 
@@ -19,7 +19,21 @@ export async function sanityFetch<T>({
   tags,
 }: SanityFetchOptions): Promise<T> {
   try {
-    return await client.fetch<T>(query, params, { next: { revalidate, tags } });
+    // Monta o objeto options pro Next.js apenas se necessário
+    const options: { next?: { revalidate?: number | false; tags?: string[] } } =
+      {};
+
+    if (revalidate !== undefined || tags?.length) {
+      options.next = {};
+      if (revalidate !== undefined) {
+        options.next.revalidate = revalidate;
+      }
+      if (tags?.length) {
+        options.next.tags = tags;
+      }
+    }
+
+    return await client.fetch<T>(query, params, options);
   } catch (error) {
     console.error('[Sanity Fetch] Error:', error);
 

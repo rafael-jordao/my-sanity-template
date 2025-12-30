@@ -13,6 +13,7 @@ Template de Next.js 15 com Sanity CMS integrado, utilizando ISR (Incremental Sta
   - Página Homepage
   - Página About Us
   - Sistema extensível para novos tipos
+- **A/B Testing integrado** com Statsig
 - **SEO** configurado dinamicamente por página
 - **Studio do Sanity** acessível em `/studio`
 - **Portable Text** para conteúdo rico
@@ -21,6 +22,177 @@ Template de Next.js 15 com Sanity CMS integrado, utilizando ISR (Incremental Sta
 
 - Node.js 20+
 - pnpm (recomendado)
+- **Conta no Statsig** (para A/B Testing)
+
+## 🧪 Sistema de A/B Testing
+
+O template inclui um sistema completo de A/B Testing integrado com [Statsig](https://www.statsig.com), permitindo testar diferentes versões de páginas sem impacto na performance.
+
+### ⚙️ Como Funciona
+
+O sistema utiliza:
+
+1. **Middleware Edge**: Intercepta requests e escolhe a variante correta
+2. **Sanity CMS**: Gerencia diferentes versões das páginas
+3. **Statsig**: Controla qual versão mostrar para cada usuário
+4. **Cookie de Identificação**: Mantém consistência entre sessões
+
+### 🔧 Configuração do A/B Testing
+
+#### 1. Configure o Statsig
+
+Adicione as variáveis de ambiente no `.env.local`:
+
+```env
+# Statsig Configuration
+STATSIG_SERVER_SECRET=your_statsig_server_secret_key
+# OU
+STATSIG_SERVER_API_KEY=your_statsig_server_api_key
+```
+
+#### 2. Crie um Experimento no Statsig
+
+1. Acesse o [console do Statsig](https://console.statsig.com)
+2. Crie um novo **Experiment**
+3. Configure as variantes com um parâmetro `template`:
+   - **Grupo de Controle**: `template: "original"`
+   - **Grupo de Teste**: `template: "variant_b"`
+4. Anote o **Experiment Key** (ex: `homepage_experiment`)
+
+#### 3. Configure as Páginas no Sanity
+
+No Studio do Sanity (`/studio`):
+
+1. **Crie a página principal** (ex: Homepage):
+
+   - Título: "Homepage - Original"
+   - Slug: `/home-original` (slug interno)
+   - **Habilitar A/B Test**: ✅
+   - **Shared Slug**: `/` (URL pública que o usuário acessa)
+   - **Experiment Key**: `homepage_experiment`
+   - **Variant Key**: `original`
+
+2. **Crie a página variante** (ex: Homepage B):
+   - Título: "Homepage - Variant B"
+   - Slug: `/home-variant-b` (slug interno)
+   - **Habilitar A/B Test**: ✅
+   - **Shared Slug**: `/` (mesmo da página principal)
+   - **Experiment Key**: `homepage_experiment` (mesmo da principal)
+   - **Variant Key**: `variant_b`
+
+### 🎯 Campos de A/B Testing
+
+Cada página que participa de um A/B test tem os seguintes campos:
+
+| Campo               | Descrição                        | Exemplo                   |
+| ------------------- | -------------------------------- | ------------------------- |
+| **Enable A/B Test** | Habilita esta página para testes | `true`                    |
+| **Shared Slug**     | URL pública que o usuário acessa | `/`, `/about`, `/contact` |
+| **Experiment Key**  | Chave do experimento no Statsig  | `homepage_experiment`     |
+| **Variant Key**     | Variante específica desta página | `original`, `variant_b`   |
+
+### 🔄 Fluxo de Funcionamento
+
+1. **Usuário acessa** uma URL pública (ex: `/`)
+2. **Middleware** intercepta o request
+3. **Busca no Sanity** todas as páginas que compartilham esse Shared Slug
+4. **Consulta o Statsig** para determinar qual variante mostrar
+5. **Faz rewrite** para o slug interno da página escolhida
+6. **Página é renderizada** normalmente pelo Next.js
+
+```mermaid
+sequenceDiagram
+    participant U as Usuário
+    participant M as Middleware
+    participant S as Sanity
+    participant St as Statsig
+    participant N as Next.js
+
+    U->>M: GET /
+    M->>S: Buscar páginas com sharedSlug="/"
+    S->>M: [home-original, home-variant-b]
+    M->>St: Qual variante para este usuário?
+    St->>M: variant_b
+    M->>N: Rewrite para /home-variant-b
+    N->>U: Renderiza página variante
+```
+
+### 🎮 Exemplo Prático
+
+**Scenario**: Testar duas versões da homepage
+
+1. **No Statsig**:
+
+   - Experimento: `homepage_redesign`
+   - Variantes: `original` (50%) e `new_design` (50%)
+
+2. **No Sanity**:
+
+   **Página A** (Original):
+
+   ```
+   Título: Homepage Original
+   Slug: /homepage-original
+   Shared Slug: /
+   Experiment Key: homepage_redesign
+   Variant Key: original
+   ```
+
+   **Página B** (Nova):
+
+   ```
+   Título: Homepage Nova
+   Slug: /homepage-redesign
+   Shared Slug: /
+   Experiment Key: homepage_redesign
+   Variant Key: new_design
+   ```
+
+3. **Resultado**:
+   - 50% dos usuários verão a versão original
+   - 50% dos usuários verão o novo design
+   - Ambos acessam a mesma URL: `/`
+   - O Statsig rastreia conversões e métricas
+
+### 🔒 Recursos Avançados
+
+#### Cookies de Identificação Anônima
+
+- Usuários recebem um `anon_id` único
+- Garante experiência consistente entre sessões
+- Cookie HTTP-only, seguro e com 1 ano de duração
+
+#### Edge Runtime Compatível
+
+- **sanityEdgeFetch**: Versão otimizada para Edge Runtime
+- Funciona com Middleware do Next.js
+- Cache inteligente por região (10 minutos padrão)
+
+#### Fallback Inteligente
+
+- Se Statsig não responder → usa primeira página
+- Se só existe uma página → pula A/B test
+- Se configuração inválida → usa fallback seguro
+
+### 🚫 Limitações
+
+- **Edge Runtime**: Middleware roda no Edge, não no Node.js
+- **Client-side**: A escolha da variante acontece no servidor
+- **Revalidação**: Cache de 10 minutos para consultas Sanity no Edge
+
+### 📊 Monitoramento
+
+Para monitorar seus A/B tests:
+
+1. **Console Statsig**: Visualize métricas em tempo real
+2. **Logs do Next.js**: Acompanhe escolhas de variantes
+3. **Network Tab**: Verifique rewrites na aba Network do DevTools
+
+```bash
+# Logs no terminal durante desenvolvimento
+[middleware] AB-test docs for / [...]
+[middleware] chosen variant for / → slug = /home-variant-b variantKey = new_design
+```
 
 ## 🛠️ Função sanityFetch
 
@@ -151,11 +323,15 @@ O script exibe instruções sobre os passos manuais necessários:
    ```
 
 3. Configure as variáveis de ambiente no `.env.local`:
+
    ```
    NEXT_PUBLIC_SANITY_PROJECT_ID=your_project_id
    NEXT_PUBLIC_SANITY_DATASET=production
    NEXT_PUBLIC_SANITY_API_VERSION=2023-08-01
    SANITY_API_READ_TOKEN=your_read_token_here
+
+   # Para A/B Testing (opcional)
+   STATSIG_SERVER_SECRET=your_statsig_server_secret_key
    ```
 
 ## 🚦 Como usar
@@ -193,7 +369,7 @@ O projeto estará disponível em:
 
 ## 🏗️ Arquitetura
 
-### Sistema de Tipos de Página
+### Arquitetura
 
 O projeto utiliza um sistema tipado e modular para diferentes tipos de páginas:
 
@@ -202,6 +378,15 @@ O projeto utiliza um sistema tipado e modular para diferentes tipos de páginas:
 - **Componentes**: Localizados em `components/pages/`
 - **Queries**: Organizadas em `lib/sanity/queries/`
 - **Tipos TypeScript**: Definidos em `lib/sanity/types/`
+
+### A/B Testing Architecture
+
+O sistema de A/B Testing utiliza uma arquitetura serverless Edge-compatible:
+
+- **middleware.ts**: Intercepta requests e resolve variantes
+- **sanityEdgeFetch**: Função otimizada para Edge Runtime
+- **lib/statsig/edge.ts**: Integrações Edge-safe com Statsig
+- **Page Settings**: Configurações de A/B test por página no Sanity
 
 ### Schemas Sanity
 
@@ -274,6 +459,10 @@ O projeto usa **Tailwind CSS v4** com:
 ├── lib/
 │   ├── routing/
 │   │   └── pageTypes.ts       # Mapeamento de tipos de página
+│   ├── statsig/               # Sistema de A/B Testing
+│   │   ├── edge.ts            # Funções Edge-compatible para Statsig
+│   │   ├── resolvePageVariants.ts
+│   │   └── server.ts          # Funções server-side do Statsig
 │   └── sanity/
 │       ├── client.ts          # Cliente Sanity
 │       ├── fetch.ts           # Função sanityFetch otimizada
@@ -286,12 +475,14 @@ O projeto usa **Tailwind CSS v4** com:
 ├── public/                    # Assets estáticos
 ├── sanity/
 │   ├── lib/
-│   │   └── isUniqueAcrossAllPages.ts  # Validadores
+│   │   ├── isUniqueAcrossAllPages.ts  # Validadores
+│   │   └── sanityEdgeFetch.ts         # Fetch otimizado para Edge Runtime
 │   └── schema/
 │       ├── index.ts           # Exportação principal dos schemas
 │       ├── documents/         # Schemas de documentos
 │       │   └── page.studio.ts
 │       ├── objects/           # Schemas de objetos
+│       │   ├── abTesting.studio.ts    # Configurações A/B Testing
 │       │   ├── pageSettings.studio.ts
 │       │   └── seo.studio.ts
 │       └── pages/             # Schemas específicos por tipo
@@ -299,6 +490,7 @@ O projeto usa **Tailwind CSS v4** com:
 │           ├── homepage.studio.ts
 │           └── aboutUs.studio.ts
 ├── .env.local                 # Variáveis de ambiente
+├── middleware.ts              # Middleware para A/B Testing
 ├── sanity.config.ts           # Configuração do Sanity
 ├── next.config.ts             # Configuração do Next.js
 ├── tailwind.config.ts         # Configuração do Tailwind
@@ -343,6 +535,7 @@ pnpm sanity
 
 - [Next.js 15 Documentation](https://nextjs.org/docs)
 - [Sanity CMS Documentation](https://www.sanity.io/docs)
+- [Statsig Documentation](https://docs.statsig.com/) - A/B Testing Platform
 - [Tailwind CSS v4](https://tailwindcss.com/docs)
 - [Portable Text React](https://github.com/portabletext/react-portabletext)
 - [next-sanity Package](https://github.com/sanity-io/next-sanity)

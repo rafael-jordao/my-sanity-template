@@ -1,5 +1,7 @@
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
+import Link from 'next/link';
+import MyStatsig from './my-statsig';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -11,14 +13,6 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
-// export const metadata: Metadata = {
-//   title: {
-//     template: '%s | My Sanity Template',
-//     default: 'My Sanity Template',
-//   },
-//   description: 'Um template Next.js com Sanity CMS',
-// };
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -29,7 +23,20 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {children}
+        <header className="py-4 px-4 flex flex-col items-center justify-center">
+          <ul className="w-fit flex items-center gap-4">
+            <li className="underline">
+              <Link href="/"> Home</Link>
+            </li>
+            <li className="underline">
+              <Link href="/about-us"> About Us</Link>
+            </li>
+            <li className="underline">
+              <Link href="/legal"> Legal</Link>
+            </li>
+          </ul>
+        </header>
+        <MyStatsig>{children}</MyStatsig>
       </body>
     </html>
   );

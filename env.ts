@@ -7,6 +7,7 @@ export const env = createEnv({
       .enum(['development', 'test', 'production'])
       .default('development'),
     SANITY_API_READ_TOKEN: z.string().min(1, 'Obrigatório no servidor'),
+    STATSIG_SERVER_SECRET: z.string().min(1, 'Obrigatório no servidor'),
   },
   client: {
     NEXT_PUBLIC_SANITY_PROJECT_ID: z.string().min(1),

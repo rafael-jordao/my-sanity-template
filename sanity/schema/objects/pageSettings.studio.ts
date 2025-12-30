@@ -22,9 +22,9 @@ export const pageSettingsType = defineType({
       title: 'Slug',
       type: 'slug',
       validation: (Rule) => Rule.required(),
-      options: {
-        isUnique: isUniqueAcrossAllPages,
-      },
+      // options: {
+      //   isUnique: isUniqueAcrossAllPages,
+      // },
     },
     { name: 'seo', title: 'SEO', type: 'seo' },
     {
@@ -32,6 +32,27 @@ export const pageSettingsType = defineType({
       title: 'Header',
       type: 'reference',
       to: [{ type: 'header' }],
+    },
+    {
+      name: 'enableABTest',
+      title: 'Enable A/B Test',
+      initialValue: false,
+      type: 'boolean',
+      description: 'If true, this page participates in an A/B test.',
+    },
+    {
+      name: 'sharedSlug',
+      title: 'Shared Slug (Public URL)',
+      type: 'slug',
+      description:
+        'Public slug used by A/B tests, e.g. "/" for homepage. The real slug stays in settings.slug.',
+      hidden: ({ parent }) => !parent?.enableABTest,
+    },
+    {
+      name: 'abTesting',
+      title: 'A/B Testing',
+      type: 'abTesting',
+      hidden: ({ parent }) => !parent?.enableABTest,
     },
   ],
   preview: {

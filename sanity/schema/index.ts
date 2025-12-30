@@ -11,6 +11,7 @@ import { menuType } from './documents/menu.studio';
 import { headerType } from './documents/header.studio';
 // Páginas
 import { AvailablePages } from './pages/index.studio';
+import { abTestingType } from './objects/abTesting.studio';
 
 // Exporte tudo que o Studio precisa conhecer
 export const schemaTypes = [
@@ -19,6 +20,7 @@ export const schemaTypes = [
   seoType,
   buttonType,
   linkType,
+  abTestingType,
 
   // Documents
   callToActionType,

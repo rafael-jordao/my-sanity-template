@@ -121,7 +121,7 @@ export default async function Page({
     params: { slug },
   });
 
-  if (!docMeta) return notFound();
+  if (!docMeta?._id) return notFound();
 
   const { query, component } = PageTypeMap[docMeta._type] || {};
 

@@ -6,11 +6,17 @@ export const GROQPageSettingsQuery = groq`
   settings{
     title,
     "slug": slug.current,
-    seo {
+    seo{
      ${GROQSeoQuery}
     },
     header->{
       ${GROQHeaderQuery}
+    },
+    enableABTest,
+    "sharedSlug": sharedSlug.current,
+    abTesting{
+      experimentKey,
+      variantKey
     }
   }
 `;
